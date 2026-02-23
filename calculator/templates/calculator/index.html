@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Hipotecaria Premium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --secondary: #64748b;
+            --bg: #f8fafc;
+            --card-bg: rgba(255, 255, 255, 0.8);
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(580px, 2fr) 2fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 968px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-error {
+            color: var(--danger);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            width: 100%;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            margin-top: 0.5rem;
+        }
+
+        .btn-secondary:hover {
+            background-color: #f1f5f9;
+        }
+
+        .extra-payment-item {
+            display: grid;
+            grid-template-columns: minmax(4.5rem, 0.6fr) minmax(11rem, 1.5fr) minmax(11rem, 1.5fr) auto;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            align-items: center;
+        }
+
+        .extra-payment-item .currency-input,
+        .extra-payment-item input[name="extra_amount[]"] {
+            min-width: 11rem;
+        }
+
+        .extra-payment-item select[name="extra_type[]"] {
+            min-width: 11rem;
+        }
+
+        .remove-extra {
+            color: var(--danger);
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-item {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            background: white;
+            border: 1px solid var(--border);
+        }
+
+        .summary-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+        }
+
+        .summary-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        th {
+            background: #f1f5f9;
+            padding: 0.75rem;
+            text-align: left;
+            font-weight: 700;
+            border-bottom: 2px solid var(--border);
+        }
+
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .badge-info {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .badge-success {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        #chart-container {
+            height: 400px;
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-home"></i> Calculadora Hipotecaria</h1>
+            <p>Simula tu crédito, agrega abonos extra y optimiza tu ahorro.</p>
+        </header>
+
+        <div class="grid">
+            <aside>
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-sliders-h"></i> Parámetros</h2>
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label for="id_principal">Monto del Crédito</label>
+                            {{ form.principal }}
+                            {% if form.principal.errors %}<div class="form-error">{{ form.principal.errors }}</div>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_interest_rate">Tasa de Interés Anual (%)</label>
+                            {{ form.interest_rate }}
+                            {% if form.interest_rate.errors %}<div class="form-error">{{ form.interest_rate.errors }}</div>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label for="id_years">Plazo (Años)</label>
+                            {{ form.years }}
+                            {% if form.years.errors %}<div class="form-error">{{ form.years.errors }}</div>{% endif %}
+                        </div>
+
+                        <div id="extra-payments-container">
+                            <label>Abonos Extra</label>
+                            {% for extra in initial_data.extra_payments %}
+                            <div class="extra-payment-item">
+                                <input type="number" name="extra_month[]" placeholder="Mes"
+                                    value="{{ extra.month|floatformat:0 }}">
+                                <input type="text" name="extra_amount[]" class="currency-input" placeholder="Monto"
+                                    value="{{ extra.amount|floatformat:0 }}">
+                                <select name="extra_type[]">
+                                    <option value="reduction_term" {% if extra.type == 'reduction_term' %}selected{% endif %}>Reducción Plazo</option>
+                                    <option value="reduction_installment" {% if extra.type == 'reduction_installment' %}selected{% endif %}>Reducción Cuota</option>
+                                </select>
+                                <span class="remove-extra"><i class="fas fa-times"></i></span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button type="button" class="btn btn-secondary" id="add-extra">
+                            <i class="fas fa-plus"></i> Agregar Abono
+                        </button>
+
+                        <div style="margin-top: 2rem;">
+                            <button type="submit" class="btn btn-primary" id="calculate-btn">
+                                <i class="fas fa-calculator"></i> Calcular
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </aside>
+
+            <main>
+                {% if results %}
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-label">Total Pagado</div>
+                        <div class="summary-value" data-format-currency>{{ results.summary.total_paid|floatformat:0 }}
+                        </div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Total Intereses</div>
+                        <div class="summary-value" data-format-currency>{{ results.summary.total_interest|floatformat:0 }}</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Abonos Extra</div>
+                        <div class="summary-value" data-format-currency>{{ results.summary.total_extra|floatformat:0 }}
+                        </div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Meses Ahorrados</div>
+                        <div class="summary-value">{{ results.summary.months_saved }}</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-chart-line"></i> Progresión de la Deuda</h2>
+                    <div id="chart-container">
+                        <canvas id="balanceChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 2rem;">
+                    <h2 class="card-title"><i class="fas fa-table"></i> Tabla de Amortización</h2>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Mes</th>
+                                    <th>Cuota</th>
+                                    <th>Interés</th>
+                                    <th>Capital</th>
+                                    <th>Extra</th>
+                                    <th>Saldo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in results.schedule %}
+                                <tr>
+                                    <td>{{ row.month }}</td>
+                                    <td data-format-currency>{{ row.installment|floatformat:0 }}</td>
+                                    <td data-format-currency>{{ row.interest|floatformat:0 }}</td>
+                                    <td data-format-currency>{{ row.principal|floatformat:0 }}</td>
+                                    <td>
+                                        {% if row.extra_payment and row.extra_payment > 0 %}
+                                        <span class="badge badge-success" data-format-currency>{{ row.extra_payment|floatformat:0 }}</span>
+                                        <div style="font-size: 0.6rem; color: var(--text-muted);">{{ row.extra_type|default:"" }}</div>
+                                        {% else %}-{% endif %}
+                                    </td>
+                                    <td data-format-currency>{{ row.balance|floatformat:0 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <div class="card" style="text-align: center; padding: 4rem;">
+                    <i class="fas fa-info-circle"
+                        style="font-size: 3rem; color: var(--border); margin-bottom: 1rem;"></i>
+                    <p style="color: var(--text-muted);">Ingresa los datos para ver la simulación de tu crédito.</p>
+                </div>
+                {% endif %}
+            </main>
+        </div>
+    </div>
+
+    <script>
+        function formatNumber(n) {
+            if (n === null || n === undefined || n === "") return "";
+            let s = n.toString().replace(/\./g, "").replace(/\D/g, "");
+            if (!s) return "";
+
+            let formatted = "";
+            for (let i = 0; i < s.length; i++) {
+                if (i > 0 && (s.length - i) % 3 === 0) formatted += ".";
+                formatted += s[i];
+            }
+            return formatted;
+        }
+
+        function setupCurrencyInputs() {
+            document.querySelectorAll('.currency-input').forEach(input => {
+                const formatInput = (el) => {
+                    let val = el.value;
+                    if (val) {
+                        el.value = formatNumber(val);
+                    }
+                };
+
+                formatInput(input);
+
+                input.addEventListener('input', function () {
+                    let cursorPosition = this.selectionStart;
+                    let oldLen = this.value.length;
+
+                    this.value = formatNumber(this.value);
+
+                    let newLen = this.value.length;
+                    cursorPosition = cursorPosition + (newLen - oldLen);
+
+                    if (cursorPosition < 0) cursorPosition = 0;
+                    this.setSelectionRange(cursorPosition, cursorPosition);
+                });
+            });
+        }
+
+        function formatStaticDisplays() {
+            document.querySelectorAll('[data-format-currency]').forEach(el => {
+                let text = el.innerText.trim().replace(/[$. ]/g, "").split('.')[0];
+                if (text && !isNaN(text)) {
+                    el.innerText = "$" + formatNumber(text);
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupCurrencyInputs();
+            formatStaticDisplays();
+        });
+
+        document.getElementById('add-extra').addEventListener('click', function () {
+            const container = document.getElementById('extra-payments-container');
+            const div = document.createElement('div');
+            div.className = 'extra-payment-item';
+            div.innerHTML = `
+                <input type="number" name="extra_month[]" placeholder="Mes" required>
+                <input type="text" name="extra_amount[]" class="currency-input" placeholder="Monto" required>
+                <select name="extra_type[]">
+                    <option value="reduction_term">Reducción Plazo</option>
+                    <option value="reduction_installment">Reducción Cuota</option>
+                </select>
+                <span class="remove-extra"><i class="fas fa-times"></i></span>
+            `;
+            container.appendChild(div);
+            div.querySelector('.remove-extra').addEventListener('click', () => div.remove());
+            setupCurrencyInputs();
+        });
+
+        document.querySelector('form').addEventListener('submit', function () {
+            this.querySelectorAll('.currency-input').forEach(input => {
+                input.value = input.value.replace(/\D/g, "");
+            });
+        });
+
+        {% if results %}
+        const ctx = document.getElementById('balanceChart').getContext('2d');
+        const schedule = {{ schedule_json| safe }};
+        const labels = schedule.map(row => 'Mes ' + row.month);
+        const balances = schedule.map(row => row.balance);
+        const interests = schedule.map(row => row.total_interest_so_far);
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Saldo de Deuda',
+                        data: balances,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Intereses Acumulados',
+                        data: interests,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'transparent',
+                        borderDash: [5, 5],
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function (context) {
+                                let label = context.dataset.label || '';
+                                if (label) { label += ': '; }
+                                if (context.parsed.y !== null) {
+                                    label += '$' + Math.round(context.parsed.y).toLocaleString('es-CO');
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function (value) {
+                                return '$' + Math.round(value).toLocaleString('es-CO');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        {% endif %}
+
+        document.querySelectorAll('.remove-extra').forEach(btn => {
+            btn.addEventListener('click', function () {
+                this.parentElement.remove();
+            });
+        });
+    </script>
+</body>
+
+</html>
